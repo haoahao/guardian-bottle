@@ -67,11 +67,19 @@
 | 元件 | 接到 Pico W |
 | --- | --- |
 | MPU6050 | VCC→3V3、GND→GND、SDA→GP4、SCL→GP5（用 40 cm 公對母杜邦線） |
-| OLED（2.42 吋，第三週才接） | GND→GND、VDD→3V3、SCL→GP5、SDA→GP4（和 MPU6050 共用 I2C；要先焊排針、短接背面 D2） |
+| OLED（0.96 吋 Keyes 紅色板，第三週才接） | SCL→GP5、SDA→GP4、VCC→3V3、GND→GND（板上腳位由左到右 SCL、SDA、VCC、GND；和 MPU6050 共用 I2C；排針已焊好，位址 0x3C） |
 | LED | GP15 → 220Ω → LED 長腳，短腳→GND |
 | 無源蜂鳴器模組（Keyes，3 支腳） | S→GP14、VCC→3V3、GND→GND（VCC 一定要接，板上電晶體靠它推喇叭） |
 
 還沒接 OLED 時，I2C 掃描看到 `0x68`（MPU6050）就成功；第三週接上 OLED 後會看到 `0x3c` 和 `0x68`。沒接 OLED 時 `main.py` 照常執行，數字只顯示在 Shell。
+
+### 3D 接線圖與傾倒模擬
+
+- [`docs/wiring.html`](docs/wiring.html)：3D 接線圖，可以旋轉、只看某一組線，下面有接線對照表。
+- [`docs/simulation.html`](docs/simulation.html)：瓶子和感測器艙組裝圖，可以模擬「推倒、用力放下、差點倒、拿著走、慢慢放倒」，看規則會不會叫。
+
+在 GitHub 上點開只會看到程式碼。Clone 下來後，在 `docs` 資料夾裡對檔案按兩下，用瀏覽器打開（要有網路）。也可以直接開線上版：
+[接線圖](https://raw.githack.com/haoahao/guardian-bottle/main/docs/wiring.html)、[傾倒模擬](https://raw.githack.com/haoahao/guardian-bottle/main/docs/simulation.html)。
 
 ## 什麼是 commit
 

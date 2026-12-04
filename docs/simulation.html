@@ -1,0 +1,666 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"></head><body>
+<title>守護瓶組裝與傾倒模擬</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@400;700&family=Noto+Sans+TC:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* 版面：上方 3D 組裝圖與模擬控制並排（窄螢幕上下疊），下方關鍵數字與零件表 */
+:root{
+  --bg:#f6f4ef; --panel:#ffffff; --ink:#22262b; --muted:#5d6670; --line:#d9d5cb;
+  --accent:#1f6b45; --accent-ink:#ffffff; --warn:#b4531a; --danger:#c7372f;
+  --stage:#ebe7dd; --oled:#05080a; --oled-ink:#9fe7ff;
+  --plot-grid:#e4e0d6; --plot-a:#1d5fa8; --plot-t:#1f6b45;
+  --display:'LXGW WenKai TC','Noto Sans TC',serif;
+  --body:'Noto Sans TC','PingFang TC','Microsoft JhengHei',sans-serif;
+  --mono:'JetBrains Mono',ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#16191c; --panel:#1f2327; --ink:#e7e9eb; --muted:#9ba4ad; --line:#33393f;
+  --accent:#5fbf8a; --accent-ink:#0e1a13; --warn:#e59a62; --danger:#ff7b6e;
+  --stage:#262b30; --oled:#020304; --oled-ink:#9fe7ff;
+  --plot-grid:#30363c; --plot-a:#7fb2ef; --plot-t:#6fd39a; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#16191c; --panel:#1f2327; --ink:#e7e9eb; --muted:#9ba4ad; --line:#33393f;
+  --accent:#5fbf8a; --accent-ink:#0e1a13; --warn:#e59a62; --danger:#ff7b6e;
+  --stage:#262b30; --oled:#020304; --oled-ink:#9fe7ff;
+  --plot-grid:#30363c; --plot-a:#7fb2ef; --plot-t:#6fd39a; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.6}
+.wrap{max-width:1240px;margin:0 auto;padding-block:20px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:20px}
+header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:12px;border-bottom:2px solid var(--ink);padding-bottom:10px}
+.eyebrow{font-family:var(--mono);font-size:12px;letter-spacing:.12em;color:var(--accent);font-weight:600}
+h1{margin:0;font-family:var(--display);font-size:clamp(28px,4vw,40px);line-height:1.15;text-wrap:balance}
+header p{margin:0;color:var(--muted);font-size:13px;max-width:46ch}
+.grid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:20px}
+@media (max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:14px;display:flex;flex-direction:column;gap:12px;min-width:0}
+h2{margin:0;font-size:17px;font-weight:700}
+.stage{position:relative;width:100%;aspect-ratio:4/3.6;max-width:100%;background:var(--stage);border-radius:4px;overflow:hidden}
+.stage canvas{display:block}
+.lbl{font:600 11px/1 var(--mono);color:#fff;background:#1f6b45;border-radius:50%;width:20px;height:20px;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 2px rgba(255,255,255,.85)}
+.tag{font:600 10.5px/1 var(--mono);color:#1d2229;background:#fff7e6;border:1px solid #a8743a;border-radius:3px;padding:3px 5px;white-space:nowrap}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+button{font:inherit;font-size:14px;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:4px;padding:6px 12px;cursor:pointer}
+button:hover{border-color:var(--accent)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+button.primary{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:700}
+label.ctl{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted)}
+input[type=range]{width:140px;accent-color:var(--accent)}
+.val{font-family:var(--mono);font-size:13px;color:var(--ink);min-width:5ch;font-variant-numeric:tabular-nums}
+.sim-top{display:grid;grid-template-columns:minmax(0,1fr) 170px;gap:12px;align-items:start}
+@media (max-width:440px){.sim-top{grid-template-columns:minmax(0,1fr)}}
+.oled{background:var(--oled);border-radius:3px;padding:8px 10px;font:600 13px/1.45 var(--mono);color:var(--oled-ink);aspect-ratio:2/1;display:flex;flex-direction:column;justify-content:space-between;border:6px solid #1b3c78}
+.oled .big{font-size:20px;color:#fff}
+.oled.alarm .big{color:#ff6b6b}
+.ledrow{display:flex;gap:10px;align-items:center;font-size:12px;color:var(--muted)}
+.led{width:14px;height:14px;border-radius:50%;background:#5a1f1f;border:1px solid var(--line)}
+.led.on{background:#ff3b30;box-shadow:0 0 10px #ff3b30}
+.plots{display:flex;flex-direction:column;gap:4px}
+.plot{width:100%;height:150px;display:block}
+.plot-cap{font-size:12px;color:var(--muted);display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.log{font-family:var(--mono);font-size:12.5px;line-height:1.7;margin:0;padding:0;list-style:none;font-variant-numeric:tabular-nums;min-height:5.2em}
+.log li{display:flex;gap:10px}.log .t{color:var(--muted);min-width:5ch;text-align:right}
+.log .bad{color:var(--danger);font-weight:600}.log .ok{color:var(--accent);font-weight:600}
+.note{font-size:12.5px;color:var(--muted);margin:0}
+.warnbox{font-size:13px;color:var(--warn);font-weight:600}
+.parts{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:6px 18px;margin:0;padding:0;list-style:none}
+.parts li{display:flex;gap:8px;align-items:baseline;font-size:14px}
+.parts .n{flex:none;width:22px;height:22px;border-radius:50%;background:var(--accent);color:var(--accent-ink);font:600 11px/22px var(--mono);text-align:center}
+.parts small{color:var(--muted)}
+.facts{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px}
+.fact{border-left:3px solid var(--accent);padding:2px 10px}
+.fact b{display:block;font-family:var(--mono);font-size:20px;font-variant-numeric:tabular-nums}
+.fact span{font-size:12.5px;color:var(--muted)}
+</style>
+
+<div class="wrap">
+  <header>
+    <div>
+      <div class="eyebrow">守護瓶任務｜感測器艙版</div>
+      <h1>守護瓶組裝與傾倒模擬</h1>
+    </div>
+    <p>左邊是 1000 mL 四方瓶綁上雷切感測器艙的樣子，可以拖曳旋轉、把艙拆成一層一層看。右邊用簡化物理模型模擬第三週比較考卷的五個動作（加上老師試跑用的角度規），跑和韌體 STEP 2 一樣的規則，看規則會不會叫。</p>
+  </header>
+
+  <div class="grid">
+    <section class="card" aria-label="組裝示意圖">
+      <div class="row" style="justify-content:space-between">
+        <h2>組裝後示意圖</h2>
+        <div class="seg" role="group" aria-label="視角">
+          <button data-view="iso" aria-pressed="true">斜視</button>
+          <button data-view="front" aria-pressed="false">正面</button>
+          <button data-view="left" aria-pressed="false">左側</button>
+          <button data-view="pod" aria-pressed="false">感測器艙特寫</button>
+        </div>
+      </div>
+      <div class="stage" id="stage"></div>
+      <div class="row">
+        <label class="ctl" for="explode">拆開感測器艙 <input id="explode" type="range" min="0" max="1" step="0.01" value="0"></label>
+        <button id="gauge" aria-pressed="false">校正角度規</button>
+        <button id="labels" aria-pressed="true">零件標號</button>
+      </div>
+      <p class="note">滑鼠拖曳旋轉、滾輪縮放；手機用兩指縮放。拉「拆開感測器艙」會把 11 片木板（L0～L10）往外拉開，看得到 MPU6050 和杜邦母頭藏在哪裡；L2～L7 右側開窗，組好後從右邊也看得到感測器。</p>
+    </section>
+
+    <section class="card" aria-label="傾倒測試模擬">
+      <h2>模擬傾倒測試</h2>
+      <div class="seg" role="group" aria-label="動作">
+        <button data-scn="push" aria-pressed="true">推倒到墊子上</button>
+        <button data-scn="slam" aria-pressed="false">用力放到桌上</button>
+        <button data-scn="near" aria-pressed="false">差點倒下又扶住</button>
+        <button data-scn="walk" aria-pressed="false">拿著走 5 步</button>
+        <button data-scn="slow" aria-pressed="false">慢慢放倒</button>
+        <button data-scn="gauge" aria-pressed="false">角度規 60° 放手（老師試跑）</button>
+      </div>
+      <div class="row">
+        <button class="primary" id="play">▶ 播放</button>
+        <button id="slowmo" aria-pressed="true">慢動作 ¼×</button>
+      </div>
+      <div class="row">
+        <label class="ctl" for="mat">墊子：硬 <input id="mat" type="range" min="15" max="60" step="1" value="35"> 軟</label><span class="val" id="matv">35 ms</span>
+      </div>
+      <div class="row">
+        <label class="ctl" for="th">撞擊門檻 TH_IMPACT <input id="th" type="range" min="1.5" max="6" step="0.1" value="2.5"></label><span class="val" id="thv">2.5 g</span>
+      </div>
+      <div class="sim-top">
+        <ol class="log" id="log" aria-live="polite"></ol>
+        <div style="display:flex;flex-direction:column;gap:6px">
+          <div class="oled" id="oled"><div>STEP2 rules</div><div class="big" id="ostate">STILL</div><div id="opeak">peak 0.00 g</div><div id="otilt">tilt   0 deg</div></div>
+          <div class="ledrow"><span class="led" id="led"></span>LED／蜂鳴器</div>
+          <p class="note">OLED 第三週才接；前兩週同樣的狀態會印在 Thonny 的 Shell。</p>
+        </div>
+      </div>
+      <div class="plots">
+        <div class="plot-cap"><span>總加速度 |a|（g），每 20 ms 取一點，和韌體一樣 50 Hz</span><span id="clipwarn" class="warnbox"></span></div>
+        <canvas class="plot" id="pa" aria-label="總加速度圖"></canvas>
+        <div class="plot-cap"><span>傾斜角 tilt（度），和站立時比</span></div>
+        <canvas class="plot" id="pt" aria-label="傾斜角圖"></canvas>
+      </div>
+      <p class="note">簡化的物理模型：瓶子當剛體繞後下緣翻倒，米不會晃，墊子用一段緩衝時間代表。數值只看趨勢，真正的門檻請用試跑實測決定。</p>
+    </section>
+  </div>
+
+  <section class="card" aria-label="關鍵數字">
+    <h2>這支守護瓶的幾個數字</h2>
+    <div class="facts">
+      <div class="fact"><b>9.45×8.25×18.3 cm</b><span>1000 mL 四方瓶（含蓋），米 300 g；艙貼寬面，往窄邊倒</span></div>
+      <div class="fact"><b>39×44×33 mm</b><span>感測器艙（11 片 3 mm MDF，L0～L10，約 42 g）</span></div>
+      <div class="fact"><b id="f-com">—</b><span>重心高度（米＋瓶＋感測器艙）</span></div>
+      <div class="fact"><b id="f-crit">—</b><span>臨界角：扳過這個角度才會自己倒，沒過會彈回來</span></div>
+      <div class="fact"><b>9 cm</b><span>感測器艙中心離瓶底的高度</span></div>
+      <div class="fact"><b id="f-v">—</b><span>推倒時感測器著地速度（模擬）</span></div>
+    </div>
+  </section>
+
+  <section class="card" aria-label="零件表">
+    <h2>零件標號</h2>
+    <ul class="parts" id="parts"></ul>
+  </section>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/renderers/CSS2DRenderer.js"></script>
+<script>
+(function(){
+'use strict';
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ================= 零件表 ================= */
+const PARTS = [
+  ['1000 mL 四方瓶','94.5×82.5×183 mm，全班同一款；艙貼寬面'],
+  ['米','每瓶秤 300 g（瓶子不透明，看不到刻度）'],
+  ['感測器艙','雷切 11 片 3 mm MDF（L0～L10），4 根 M3×35 螺絲鎖住，不用上膠'],
+  ['魔鬼氈束帶','20 mm 寬、50 cm，穿過艙兩側的耳朵繞瓶一圈'],
+  ['公母杜邦線 ×4','40 cm，從艙底出線口出來，沿瓶身貼平往下'],
+  ['魔鬼氈','瓶底上方把線固定一圈，倒下時拉扯最小'],
+  ['對位框','紅筆畫在寬面，艙中心離瓶底 9 cm'],
+  ['背面貼紙','「這面著地」，往這面倒'],
+  ['軟墊','全班用同一種薄瑜珈墊或巧拼'],
+  ['桌上麵包板','Pico W、LED、蜂鳴器；0.96 吋 OLED 第三週才接'],
+  ['校正角度規','老師試跑用：瓶子後緣對齊 60° 線後放手'],
+];
+document.getElementById('parts').innerHTML = PARTS.map((p,i)=>
+  `<li><span class="n">${i+1}</span><span><b>${p[0]}</b>　<small>${p[1]}</small></span></li>`).join('');
+
+/* ================= 3D 場景（單位：cm） ================= */
+const stage = document.getElementById('stage');
+const renderer = new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+stage.appendChild(renderer.domElement);
+const labelR = new THREE.CSS2DRenderer();
+labelR.domElement.style.position='absolute'; labelR.domElement.style.inset='0'; labelR.domElement.style.pointerEvents='none';
+stage.appendChild(labelR.domElement);
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(35,1,0.5,600);
+const controls = new THREE.OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+scene.add(new THREE.HemisphereLight(0xffffff,0x8a8370,0.85));
+const sun = new THREE.DirectionalLight(0xffffff,0.75); sun.position.set(30,60,40); scene.add(sun);
+function setBg(){ scene.background = new THREE.Color(css('--stage')); }
+setBg();
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',setBg);
+new MutationObserver(setBg).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+
+const V = (x,y,z)=>new THREE.Vector3(x,y,z);
+let labelsOn = true;
+const allLabels = [];
+function addLabel(obj, text, pos, cls){
+  const d = document.createElement('div'); d.className = cls || 'lbl'; d.textContent = text;
+  const o = new THREE.CSS2DObject(d); o.position.copy(pos); obj.add(o); allLabels.push(o); return o;
+}
+
+// 桌面與墊子
+const table = new THREE.Mesh(new THREE.BoxGeometry(80,1,60), new THREE.MeshLambertMaterial({color:0xd8d2c4}));
+table.position.set(-8,-0.8,-10); scene.add(table);
+const mat = new THREE.Mesh(new THREE.BoxGeometry(24,0.3,44), new THREE.MeshLambertMaterial({color:0x7fa98d}));
+mat.position.set(0,-0.15,-12); scene.add(mat);
+addLabel(mat, '9', V(9,0.4,8));
+
+// 瓶子：pivot 在後下緣 (y=0, z=-4.25)
+const HALF = 4.125;   // 瓶深一半（往這個方向倒）
+const HX = 4.725;     // 瓶寬一半（寬面貼艙）
+const pivot = new THREE.Group(); pivot.position.set(0,0,-HALF); scene.add(pivot);
+const bottle = new THREE.Group(); bottle.position.set(0,0,HALF); pivot.add(bottle);
+
+function roundedRect(hx, hz, r){
+  const s = new THREE.Shape();
+  s.moveTo(-hx+r,-hz); s.lineTo(hx-r,-hz); s.quadraticCurveTo(hx,-hz,hx,-hz+r); s.lineTo(hx,hz-r); s.quadraticCurveTo(hx,hz,hx-r,hz);
+  s.lineTo(-hx+r,hz); s.quadraticCurveTo(-hx,hz,-hx,hz-r); s.lineTo(-hx,-hz+r); s.quadraticCurveTo(-hx,-hz,-hx+r,-hz); return s;
+}
+const pet = new THREE.MeshLambertMaterial({color:0xf3f5f6, transparent:true, opacity:0.55, depthWrite:false, side:THREE.DoubleSide});
+const body = new THREE.Mesh(new THREE.ExtrudeGeometry(roundedRect(HX,HALF,0.8),{depth:13.8,bevelEnabled:false,curveSegments:6}), pet);
+body.rotation.x = -Math.PI/2; bottle.add(body);
+const shoulder = new THREE.Mesh(new THREE.CylinderGeometry(3.3,HALF*Math.SQRT2,2.2,4,1,true), pet);
+shoulder.rotation.y = Math.PI/4; const shoulderG = new THREE.Group(); shoulderG.add(shoulder); shoulderG.scale.set(HX/HALF,1,1); shoulderG.position.y = 14.9; bottle.add(shoulderG);
+const neck = new THREE.Mesh(new THREE.CylinderGeometry(2.3,2.3,0.4,24,1,true), pet); neck.position.y = 16.2; bottle.add(neck);
+const cap = new THREE.Mesh(new THREE.CylinderGeometry(2.5,2.5,1.9,28), new THREE.MeshLambertMaterial({color:0xe8edf0})); cap.position.y = 17.35; bottle.add(cap);
+const edges = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(2*HX,13.8,2*HALF)), new THREE.LineBasicMaterial({color:0x8a97a3, transparent:true, opacity:.6}));
+edges.position.y = 6.9; bottle.add(edges);
+addLabel(bottle, '1', V(-HX-0.6,8,2));
+// 米 300 g（約 5.3 cm 高）
+const rice = new THREE.Mesh(new THREE.BoxGeometry(2*HX-0.35,5.3,2*HALF-0.35), new THREE.MeshLambertMaterial({color:0xefe2bf}));
+rice.position.y = 0.2+2.65; bottle.add(rice);
+addLabel(bottle, '2', V(-HX-0.6,2.5,2));
+// 背面貼紙
+function canvasTex(wcm, hcm, bg, draw){
+  const s = 48, c = document.createElement('canvas'); c.width = wcm*s; c.height = hcm*s;
+  const g = c.getContext('2d'); g.fillStyle = bg; g.fillRect(0,0,c.width,c.height);
+  g.textAlign='center'; g.textBaseline='middle'; draw(g,s,c);
+  const t = new THREE.CanvasTexture(c); t.anisotropy = 4; return t;
+}
+const fontTC = '"Noto Sans TC","PingFang TC",sans-serif';
+const sticker = new THREE.Mesh(new THREE.PlaneGeometry(5,3), new THREE.MeshLambertMaterial({map:canvasTex(5,3,'#fff4dc',(g,s,c)=>{
+  g.fillStyle='#b4531a'; g.font=`900 ${0.9*s}px ${fontTC}`; g.fillText('這面著地',c.width/2,c.height*0.38);
+  g.font=`700 ${0.55*s}px ${fontTC}`; g.fillText('往這面倒',c.width/2,c.height*0.75); })}));
+sticker.position.set(0,9,-HALF-0.02); sticker.rotation.y = Math.PI; bottle.add(sticker);
+addLabel(bottle, '8', V(2.8,11,-HALF-0.3));
+// 束帶（艙中心高度 9 cm）
+const strapMat = new THREE.MeshLambertMaterial({color:0x3a3f44});
+function ring(y, h, color){
+  const g = new THREE.Group(); const m = new THREE.MeshLambertMaterial({color});
+  [[0,HALF+0.06],[0,-HALF-0.06]].forEach(([x,z])=>{ const b=new THREE.Mesh(new THREE.BoxGeometry(2*HX+0.1,h,0.12),m); b.position.set(x,y,z); g.add(b); });
+  [[HX+0.06,0],[-HX-0.06,0]].forEach(([x,z])=>{ const b=new THREE.Mesh(new THREE.BoxGeometry(0.12,h,2*HALF+0.1),m); b.position.set(x,y,z); g.add(b); });
+  bottle.add(g); return g;
+}
+const strap = ring(9, 2.0, 0x3a3f44);
+addLabel(bottle, '4', V(HX+0.4,9,1));
+const velcro = ring(3.0, 0.8, 0x2f3a34);
+addLabel(bottle, '6', V(HX+0.4,3,2.5));
+// 對位框
+const fr = new THREE.BufferGeometry().setFromPoints([V(-2.15,6.6,HALF+0.03),V(2.15,6.6,HALF+0.03),V(2.15,11.4,HALF+0.03),V(-2.15,11.4,HALF+0.03),V(-2.15,6.6,HALF+0.03)]);
+const frame = new THREE.Line(fr, new THREE.LineDashedMaterial({color:0xd6453d, dashSize:0.4, gapSize:0.25}));
+frame.computeLineDistances(); bottle.add(frame);
+addLabel(bottle, '7', V(-2.6,11.8,HALF+0.1));
+
+/* ---------- 感測器艙（艙座標：X 左右，Y 上下，Z 往外；單位 cm） ---------- */
+const pod = new THREE.Group(); pod.position.set(0,9.3,HALF); bottle.add(pod);
+const WOOD = 0xdcbf8f;
+const OX=1.95, OYb=-2.5, OYt=1.9, CXh=1.25, CYb=-1.8, CYt=1.2;
+const CORN = [[-1.6,-2.15],[1.6,-2.15],[-1.6,1.55],[1.6,1.55]];
+function holePaths(r){ return CORN.map(([x,y])=>{ const p=new THREE.Path(); p.absarc(x,y,r,0,Math.PI*2,false); return p; }); }
+function rectPath(x0,y0,x1,y1){ const p=new THREE.Path(); p.moveTo(x0,y0); p.lineTo(x1,y0); p.lineTo(x1,y1); p.lineTo(x0,y1); p.closePath(); return p; }
+function shapeFrom(pts){ const s=new THREE.Shape(); s.moveTo(pts[0][0],pts[0][1]); for(let i=1;i<pts.length;i++) s.lineTo(pts[i][0],pts[i][1]); s.closePath(); return s; }
+function layerShape(kind){
+  let s;
+  if(kind==='base'){
+    s = shapeFrom([[-OX,OYb],[OX,OYb],[OX,-1.7],[3.15,-1.7],[3.15,1.1],[OX,1.1],[OX,OYt],[-OX,OYt],[-OX,1.1],[-3.15,1.1],[-3.15,-1.7],[-OX,-1.7]]);
+    s.holes.push(...holePaths(0.165));
+    [-1,1].forEach(sx=>{ s.holes.push(rectPath(sx*2.5-0.18,-1.4,sx*2.5+0.18,0.8)); s.holes.push(rectPath(sx*0.79-0.35,0.05,sx*0.79+0.35,0.39)); });
+  } else if(kind==='exit'){
+    s = shapeFrom([[-OX,OYb],[-0.6,OYb],[-0.6,CYb],[-CXh,CYb],[-CXh,CYt],[CXh,CYt],[CXh,CYb],[0.6,CYb],[0.6,OYb],[OX,OYb],[OX,OYt],[-OX,OYt]]);
+    s.holes.push(...holePaths(0.165));
+  } else if(kind==='win'){ // 右側開窗：右牆在 y -1.5～0.9 cm 整段挖開，和中空連通
+    s = shapeFrom([[-OX,OYb],[OX,OYb],[OX,-1.5],[CXh,-1.5],[CXh,CYb],[-CXh,CYb],[-CXh,CYt],[CXh,CYt],[CXh,0.9],[OX,0.9],[OX,OYt],[-OX,OYt]]);
+    s.holes.push(...holePaths(0.165));
+  } else if(kind==='frame'){
+    s = shapeFrom([[-OX,OYb],[OX,OYb],[OX,OYt],[-OX,OYt]]);
+    s.holes.push(rectPath(-CXh,CYb,CXh,CYt)); s.holes.push(...holePaths(0.165));
+  } else if(kind==='eva'){ // L0 墊片：四角缺口讓螺絲頭藏進去
+    const nx=1.26, nb=-1.81, nt=1.21;
+    s = shapeFrom([[-nx,OYb],[nx,OYb],[nx,nb],[OX,nb],[OX,nt],[nx,nt],[nx,OYt],[-nx,OYt],[-nx,nt],[-OX,nt],[-OX,nb],[-nx,nb]]);
+    [-1,1].forEach(sx=>s.holes.push(rectPath(sx*0.7875-0.52,0.22-0.33,sx*0.7875+0.52,0.22+0.33)));
+  } else { // cover
+    s = shapeFrom([[-OX,OYb],[OX,OYb],[OX,OYt],[-OX,OYt]]);
+    s.holes.push(...holePaths(0.165));
+  }
+  return s;
+}
+const coverTex = canvasTex(3.9,4.4,'#dcbf8f',(g,s,c)=>{
+  g.fillStyle='#4a2e14';
+  g.font=`900 ${0.62*s}px ${fontTC}`; g.fillText('守護瓶',c.width/2,c.height*(1-(0.9+2.5)/4.4));
+  g.font=`700 ${0.4*s}px ${fontTC}`; g.fillText('感測器艙',c.width/2,c.height*(1-(0.1+2.5)/4.4));
+  g.fillText('第 3 組',c.width/2,c.height*(1-(-0.7+2.5)/4.4));
+  g.fillText('▲上',c.width/2,c.height*(1-(-1.55+2.5)/4.4));
+});
+coverTex.repeat.set(1/3.9,1/4.4); coverTex.offset.set(1.95/3.9,2.5/4.4);
+const layers = [];
+function addLayer(kind, i, color, tagText){
+  const geo = new THREE.ExtrudeGeometry(layerShape(kind),{depth:0.3,bevelEnabled:false,curveSegments:12});
+  const capMat = kind==='cover' ? new THREE.MeshLambertMaterial({map:coverTex}) : new THREE.MeshLambertMaterial({color});
+  const m = new THREE.Mesh(geo,[capMat,new THREE.MeshLambertMaterial({color: 0xb89566})]);
+  m.userData.z0 = i*0.3; m.userData.i = i; m.position.z = m.userData.z0; pod.add(m);
+  const e = new THREE.LineSegments(new THREE.EdgesGeometry(geo,30), new THREE.LineBasicMaterial({color:0x7a5a33,transparent:true,opacity:.5})); m.add(e);
+  if(tagText){ m.userData.tag = addLabel(m, tagText, V(-3.0,1.6,0.15), 'tag'); }
+  layers.push(m); return m;
+}
+addLayer('eva',0,WOOD,'L0 墊片');
+addLayer('base',1,WOOD,'L1 底板');
+for(let i=2;i<=7;i++) addLayer('win',i,WOOD, i===2?'L2–L7 側窗':null);
+addLayer('exit',8,WOOD,'L8–L9 出線');
+addLayer('exit',9,WOOD,null);
+const coverL = addLayer('cover',10,WOOD,'L10 蓋板');
+addLabel(pod, '3', V(2.6,2.4,3.6));
+// MPU6050 與排針、母頭（跟著 L1 一起動）
+const mpu = new THREE.Group(); pod.add(mpu);
+const pcb = new THREE.Mesh(new THREE.BoxGeometry(2.1,1.6,0.16), new THREE.MeshLambertMaterial({color:0x2a6fc9})); pcb.position.set(0,-0.33,0.92); mpu.add(pcb);
+const chip = new THREE.Mesh(new THREE.BoxGeometry(0.4,0.4,0.09), new THREE.MeshLambertMaterial({color:0x111111})); chip.position.set(0,-0.2,0.8); mpu.add(chip);
+const nutMat = new THREE.MeshLambertMaterial({color:0x9aa3ad});
+[-0.79,0.79].forEach(x=>{ [0.72,1.12].forEach(z=>{ const n=new THREE.Mesh(new THREE.CylinderGeometry(0.32,0.32,0.24,6),nutMat); n.rotation.x=Math.PI/2; n.position.set(x,0.22,z); mpu.add(n); }); });
+const hdr = new THREE.Mesh(new THREE.BoxGeometry(2.05,0.25,0.25), new THREE.MeshLambertMaterial({color:0x222222})); hdr.position.set(0,-1.0,1.12); mpu.add(hdr);
+for(let i=0;i<8;i++){ const p=new THREE.Mesh(new THREE.BoxGeometry(0.06,0.06,0.6), new THREE.MeshLambertMaterial({color:0xc9a227})); p.position.set(-0.889+i*0.254,-1.0,1.45); mpu.add(p); }
+const WCOL = [0xd6453d,0x2a2f2c,0x2b7fd6,0xe08a1e];
+for(let i=0;i<4;i++){ const h=new THREE.Mesh(new THREE.BoxGeometry(0.24,0.24,1.4), new THREE.MeshLambertMaterial({color:0x151515})); h.position.set(-0.889+i*0.254,-1.0,1.95); mpu.add(h); }
+const mpuTag = addLabel(mpu, 'MPU6050', V(1.9,-0.3,1.0), 'tag');
+// 艙內的線（艙座標）＋束線帶止擋
+const podWires = [];
+for(let i=0;i<4;i++){
+  const x0=-0.889+i*0.254, sp=(i-1.5)*0.12;
+  const pts=[V(x0,-1.0,2.65),V(x0*0.7,-1.3,2.72),V(sp,-1.75,2.72),V(sp,-2.2,2.72),V(sp,-2.7,2.72)];
+  const t=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),24,0.06,6), new THREE.MeshLambertMaterial({color:WCOL[i]}));
+  mpu.add(t); podWires.push(t);
+}
+const tie = new THREE.Mesh(new THREE.TorusGeometry(0.32,0.06,6,18), new THREE.MeshLambertMaterial({color:0xf5f5f0}));
+tie.position.set(0,-1.6,2.72); tie.rotation.x=Math.PI/2; mpu.add(tie);
+// 瓶身上的線（瓶子座標，固定）：艙底出線口 → 貼瓶身往下 → 魔鬼氈
+const bottleWires = [];
+for(let i=0;i<4;i++){
+  const sp=(i-1.5)*0.12;
+  const pts=[V(sp,6.6,HALF+2.84),V(sp,6.0,HALF+2.2),V(sp*1.5,5.5,HALF+0.3),V(sp*1.5,4.4,HALF+0.12),V(sp*1.5,3.4,HALF+0.18),V(sp*1.5-0.4,3.0,HALF+0.6)];
+  const t=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),40,0.06,6), new THREE.MeshLambertMaterial({color:WCOL[i]}));
+  bottle.add(t); bottleWires.push(t);
+}
+addLabel(bottle, '5', V(0.8,5,HALF+0.4));
+
+// 桌上麵包板
+const bb = new THREE.Group(); bb.position.set(-15,0,2); scene.add(bb);
+const bbBase = new THREE.Mesh(new THREE.BoxGeometry(5.5,0.9,8.2), new THREE.MeshLambertMaterial({color:0xf4f2ec})); bbBase.position.y=0.45; bb.add(bbBase);
+const pico = new THREE.Mesh(new THREE.BoxGeometry(2.1,0.3,5.1), new THREE.MeshLambertMaterial({color:0x1f7a4a})); pico.position.set(-1.2,1.05,0.8); bb.add(pico);
+const oledM = new THREE.Mesh(new THREE.BoxGeometry(3.0,0.3,2.8), new THREE.MeshLambertMaterial({color:0xd7322b})); oledM.position.set(1.2,1.4,-2.2); bb.add(oledM);
+const scr = new THREE.Mesh(new THREE.BoxGeometry(2.3,0.05,1.3), new THREE.MeshBasicMaterial({color:0x07131a})); scr.position.set(1.2,1.58,-2.0); bb.add(scr);
+const ledM = new THREE.Mesh(new THREE.SphereGeometry(0.28,12,10), new THREE.MeshBasicMaterial({color:0x5a1f1f})); ledM.position.set(1.4,1.2,1.2); bb.add(ledM);
+const buz = new THREE.Mesh(new THREE.CylinderGeometry(0.6,0.6,0.7,20), new THREE.MeshLambertMaterial({color:0x222222})); buz.position.set(1.3,1.25,3.0); bb.add(buz);
+addLabel(bb, '10', V(-2.5,2,-4));
+const BB_PIN = V(-15+2.0, 1.0, 2-3.5);
+const wireOut = WCOL.map(c=>{ const mm=new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshLambertMaterial({color:c})); scene.add(mm); return mm; });
+function updateOutsideWires(){
+  bottle.updateMatrixWorld(true);
+  for(let i=0;i<4;i++){
+    const sp=(i-1.5)*0.12;
+    const p0 = bottle.localToWorld(V(sp*1.5-0.4,3.0,HALF+0.6));
+    const p1 = bottle.localToWorld(V(-HX-1.2,2.6,HALF+0.4+sp));
+    const p3 = BB_PIN.clone().add(V(0,0,sp*1.6));
+    const p2 = V((p1.x+p3.x)/2, 0.35, (p1.z+p3.z)/2+sp);
+    wireOut[i].geometry.dispose();
+    wireOut[i].geometry = new THREE.TubeGeometry(new THREE.CatmullRomCurve3([p0,p1,p2,p3]),40,0.06,6);
+  }
+}
+
+// 校正角度規（放在瓶子右邊，轉角對準後下緣，留在桌上不跟著倒）
+const gaugeG = new THREE.Group(); gaugeG.position.set(HX+1.2,0,-HALF); scene.add(gaugeG);
+(function(){
+  const R=23.2, s=new THREE.Shape(); s.moveTo(0,0); s.lineTo(0,R);
+  for(let a=0;a<=90;a+=2){ const r=a*Math.PI/180; s.lineTo(R*Math.sin(r), R*Math.cos(r)); } s.lineTo(0,0);
+  const plate = new THREE.Mesh(new THREE.ShapeGeometry(s), new THREE.MeshLambertMaterial({color:WOOD, side:THREE.DoubleSide, transparent:true, opacity:.5, depthWrite:false}));
+  const inner = new THREE.Group(); inner.rotation.y = Math.PI/2; inner.add(plate); gaugeG.add(inner);
+  const pts=[];
+  for(let a=0;a<=90;a+=5){ const r=a*Math.PI/180, r0 = a===60?2.5:(a%15===0?R-2.6:R-1.2);
+    pts.push(V(r0*Math.sin(r), r0*Math.cos(r), 0.03), V((R-0.2)*Math.sin(r),(R-0.2)*Math.cos(r),0.03)); }
+  inner.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({color:0x2a1a0b})));
+  const b45 = new THREE.Mesh(new THREE.BoxGeometry(0.15,R-3,0.04), new THREE.MeshBasicMaterial({color:0xb4531a}));
+  b45.position.set((R/2+1)*Math.sin(Math.PI/3),(R/2+1)*Math.cos(Math.PI/3),0.05); b45.rotation.z = -Math.PI/3; inner.add(b45);
+  const d=document.createElement('div'); d.className='tag'; d.textContent='60° 放手線';
+  const o=new THREE.CSS2DObject(d); o.position.set(16*Math.sin(Math.PI/3),16*Math.cos(Math.PI/3),0.1); inner.add(o); allLabels.push(o);
+  addLabel(gaugeG, '11', V(0.5,24,-3));
+})();
+let gaugeOn = false;
+function applyGauge(){ gaugeG.visible = gaugeOn; gaugeG.traverse(o=>{ if(o.isCSS2DObject) o.visible = gaugeOn && labelsOn; }); }
+
+// 拆開感測器艙
+let explodeK = 0;
+function applyExplode(k){
+  explodeK = k;
+  layers.forEach(m=>{ m.position.z = m.userData.z0 + k*m.userData.i*0.85 + k*2; });
+  mpu.position.z = k*(1*0.85 + 2) + k*0.5;
+  const assembled = k < 0.03;
+  strap.visible = assembled; bottleWires.forEach(w=>w.visible=assembled); wireOut.forEach(w=>w.visible=assembled);
+  layers.forEach(m=>{ if(m.userData.tag) m.userData.tag.visible = !assembled && labelsOn; });
+  mpuTag.visible = !assembled && labelsOn;
+}
+function applyLabels(){
+  allLabels.forEach(o=>{ if(!o.element.classList.contains('tag')) o.visible = labelsOn; });
+  applyExplode(explodeK); applyGauge();
+}
+
+const VIEWS = {
+  iso:  {p:V(30,24,38), t:V(-3,7,-6)},
+  front:{p:V(-4,10,58), t:V(-4,8,-2)},
+  left: {p:V(-56,12,-6), t:V(-4,8,-6)},
+  pod:  {p:V(20,16,28), t:V(0,9,8)},
+};
+function setView(k){
+  camera.position.copy(VIEWS[k].p); controls.target.copy(VIEWS[k].t); controls.update();
+  document.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-pressed', b.dataset.view===k));
+}
+document.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',()=>setView(b.dataset.view)));
+document.getElementById('explode').addEventListener('input',e=>{ stopPlay(); tNow=0; applyExplode(+e.target.value); });
+document.getElementById('gauge').addEventListener('click',e=>{ gaugeOn=!gaugeOn; e.target.setAttribute('aria-pressed',gaugeOn); applyGauge(); });
+document.getElementById('labels').addEventListener('click',e=>{ labelsOn=!labelsOn; e.target.setAttribute('aria-pressed',labelsOn); applyLabels(); });
+function resize(){ const w=stage.clientWidth, h=stage.clientHeight; renderer.setSize(w,h); labelR.setSize(w,h); camera.aspect=w/h; camera.updateProjectionMatrix(); }
+new ResizeObserver(resize).observe(stage);
+
+/* ================= 物理模擬（SI 單位，瓶子座標：y 往上、z 往前） ================= */
+const G = 9.81, PIV_Z = 0.04125;
+// 質量分布：米 300 g、1000 mL 四方瓶（約 60 g）、感測器艙
+const MASSES = [
+  {m:0.30,  y:0.0285, z:0,     Ic:0.30*(0.078*0.078+0.053*0.053)/12},
+  {m:0.060, y:0.085,  z:0,     Ic:0.060*(0.183*0.183+0.0825*0.0825)/12},
+  {m:0.045, y:0.090,  z:0.062, Ic:0},
+];
+const M = MASSES.reduce((a,b)=>a+b.m,0);
+const COM_Y = MASSES.reduce((a,b)=>a+b.m*b.y,0)/M;
+const COM_Z = MASSES.reduce((a,b)=>a+b.m*b.z,0)/M;
+const D_H = PIV_Z + COM_Z;                      // 重心到後下緣的水平距離
+const R_COM = Math.hypot(COM_Y, D_H);
+const PHI0 = Math.atan2(D_H, COM_Y);            // 臨界角
+const I_P = MASSES.reduce((a,b)=>a + b.Ic + b.m*(b.y*b.y + (b.z+PIV_Z)*(b.z+PIV_Z)),0);
+const KDYN = M*G*R_COM/I_P;
+const SENS = {y:0.090, z:0.0503};               // MPU6050 在瓶子座標的位置
+const R_S = Math.hypot(SENS.y, SENS.z+PIV_Z);
+document.getElementById('f-com').textContent = (COM_Y*100).toFixed(1)+' cm';
+document.getElementById('f-crit').textContent = (PHI0*180/Math.PI).toFixed(1)+'°';
+
+const DT = 0.001, TOTAL = 5.0, N = Math.round(TOTAL/DT);
+function smooth(x){ x=Math.max(0,Math.min(1,x)); return x*x*(3-2*x); }
+function rng(seed){ let s=seed>>>0; return ()=>{ s=(s*1664525+1013904223)>>>0; return s/4294967296; }; }
+
+// 從某個角度、某個角速度開始自由翻倒，回傳著地時間與角速度
+function freeFall(al, i0, a0, w0){
+  let a=a0, w=w0;
+  for(let i=i0;i<N;i++){
+    w += KDYN*Math.sin(a-PHI0)*DT; a += w*DT;
+    if(a >= Math.PI/2){ al[i]=Math.PI/2; return {i, w}; }
+    if(a <= 0){ al[i]=0; return {i, w, back:true}; }
+    al[i]=a;
+  }
+  return null;
+}
+function settle(al, i, base){ for(let k=i;k<N;k++){ const u=(k-i)*DT-0.035; al[k] = base - ((u>0&&u<0.09)? 0.05*Math.sin(Math.PI*u/0.09)**2 : 0); } }
+
+function simulate(scn, tau){
+  const al = new Float64Array(N), h = new Float64Array(N);
+  const pulses = [], ev = [], lands = [];
+  let landV = null;
+  if(scn==='push' || scn==='gauge'){
+    let iStart, a0, w0;
+    if(scn==='push'){
+      const A = PHI0 - 0.02, Tp = 0.5; iStart = Math.round(Tp/DT);
+      for(let i=0;i<iStart;i++){ const t=i*DT; al[i] = A*(1-Math.cos(Math.PI*t/(2*Tp))); }
+      a0 = A; w0 = A*Math.PI/(2*Tp);
+    } else {
+      const A = Math.PI/3; iStart = 300;
+      for(let i=0;i<iStart;i++) al[i]=A;
+      a0 = A; w0 = 0;
+      ev.push([0.3,'在 60° 放手（不推，零速度）','']);
+    }
+    const r = freeFall(al, iStart, a0, w0);
+    // 推過臨界角的時間
+    for(let i=0;i<N;i++){ if(al[i]>PHI0){ if(scn==='push') ev.push([i*DT,'推過臨界角 '+(PHI0*180/Math.PI).toFixed(0)+'°，開始自己倒','']); break; } }
+    if(r){
+      settle(al, r.i, Math.PI/2); lands.push(r.i);
+      landV = r.w*R_S;
+      const pk = landV*Math.PI/(2*tau), t1 = r.i*DT;
+      pulses.push({t:t1, dur:tau, peak:pk}, {t:t1+0.125, dur:tau, peak:pk*0.28});
+      if(scn==='push') document.getElementById('f-v').textContent = landV.toFixed(2)+' m/s';
+    }
+  } else if(scn==='slam'){
+    let v=0, y=0.06, tl=null;
+    for(let i=0;i<N;i++){
+      const t=i*DT;
+      if(t<0.6){ y=0.06*smooth(t/0.6); } else if(t<1.0){ y=0.06; }
+      else if(tl===null){ v+=6*DT; y-=v*DT; if(y<=0){ y=0; tl=t; } } else y=0;
+      h[i]=y;
+      al[i] = (t<1.0)? 0.07*Math.sin(Math.PI*t/1.0)**2 : (tl===null? 0.07*Math.max(0,1-(t-1)/0.15) : 0);
+    }
+    const pk = v*Math.PI/(2*tau); lands.push(Math.round(tl/DT));
+    pulses.push({t:tl, dur:tau, peak:pk}, {t:tl+0.1, dur:tau, peak:pk*0.2});
+  } else if(scn==='walk'){
+    // 拿起來走 5 步：每步上下晃約 1 cm、左右擺約 7°，3 秒後放回桌上
+    for(let i=0;i<N;i++){
+      const t=i*DT, ph=t-0.3, on = t>0.3 && t<3.3;
+      const env = on ? smooth(ph/0.3)*smooth((3.3-t)/0.3) : 0;
+      h[i] = on ? 0.012*Math.sin(Math.PI*1.7*ph)**2*env : 0;
+      al[i] = on ? 0.12*Math.abs(Math.sin(Math.PI*0.85*ph))*env : 0;
+    }
+    ev.push([0.3,'拿起來走 5 步（沒有撞擊）',''], [3.3,'放回桌上','']);
+  } else if(scn==='slow'){
+    for(let i=0;i<N;i++){ const t=i*DT; al[i] = Math.PI/2*smooth((t-0.3)/3.0); }
+    pulses.push({t:3.3, dur:0.06, peak:2.0});
+  } else if(scn==='near'){
+    const A=Math.min(PHI0-0.12, 30*Math.PI/180), Tp=0.4, iStart=Math.round(Tp/DT);   // 和任務卡一樣扳到約 30°
+    for(let i=0;i<iStart;i++){ const t=i*DT; al[i] = A*(1-Math.cos(Math.PI*t/Tp))/2; }
+    ev.push([Tp,'扳到 '+(A*180/Math.PI).toFixed(0)+'°（沒過臨界角），放手','']);
+    const r = freeFall(al, iStart, A, 0);
+    if(r){ for(let k=r.i;k<N;k++) al[k]=0; lands.push(r.i);
+      const pk = Math.abs(r.w)*R_S*Math.PI/(2*tau);
+      pulses.push({t:r.i*DT, dur:tau, peak:pk}); }
+  }
+
+  // 感測器位置 → 加速度（中央差分）＋撞擊 → 比力 → 轉到感測器座標
+  const py = new Float64Array(N), pz = new Float64Array(N);
+  for(let i=0;i<N;i++){
+    const th=-al[i], c=Math.cos(th), s=Math.sin(th), ry=SENS.y, rz=SENS.z+PIV_Z;
+    py[i] = ry*c - rz*s + h[i]; pz[i] = ry*s + rz*c - PIV_Z;
+  }
+  const rnd = rng(7), S = [], CLIP = 8*G; let clipped=false;
+  for(let i=1;i<N-1;i+=20){
+    const t=i*DT;
+    // 著地那一瞬間速度突然歸零，差分會爆掉；那段減速改由墊子緩衝脈衝代表
+    const nearLand = lands.some(L=>Math.abs(i-L)<=2);
+    let ay = nearLand?0:(py[i+1]-2*py[i]+py[i-1])/(DT*DT), az = nearLand?0:(pz[i+1]-2*pz[i]+pz[i-1])/(DT*DT);
+    for(const p of pulses){ const u=t-p.t; if(u>=0 && u<p.dur) ay += p.peak*Math.sin(Math.PI*u/p.dur); }
+    const fy=ay+G, fz=az, th=al[i], c=Math.cos(th), s=Math.sin(th);
+    let by=fy*c - fz*s, bz=fy*s + fz*c;
+    by+=(rnd()-0.5)*0.03*G; bz+=(rnd()-0.5)*0.03*G; const bx=(rnd()-0.5)*0.03*G;
+    if(Math.abs(by)>CLIP||Math.abs(bz)>CLIP) clipped=true;
+    by=Math.max(-CLIP,Math.min(CLIP,by)); bz=Math.max(-CLIP,Math.min(CLIP,bz));
+    const mag=Math.hypot(bx,by,bz)/G;
+    const tilt = mag>0.2 ? Math.acos(Math.max(-1,Math.min(1,(by/G)/mag)))*180/Math.PI : 0;
+    S.push({t, mag, tilt});
+  }
+  return {al, h, S, clipped, ev};
+}
+
+// 和 main.py STEP 2 一樣的規則
+function runRule(S, TH){
+  const TH_TILT=60, TH_MOVE=0.15, POST=1.0;
+  const buf=[]; let impactAt=null, peak=0, alarm=false;
+  const out=[], log=[];
+  for(const s of S){
+    buf.push(s.mag); if(buf.length>50) buf.shift();
+    if(s.mag > TH){ if(impactAt===null){ peak=0; log.push([s.t,'偵測到撞擊（超過 '+TH.toFixed(1)+' g）','']); } impactAt=s.t; peak=Math.max(peak,s.mag); }
+    if(!alarm && impactAt!==null && s.t-impactAt > POST){
+      if(s.tilt > TH_TILT){ alarm=true; log.push([s.t,'峰值 '+peak.toFixed(1)+' g；1 秒後傾斜 '+s.tilt.toFixed(0)+'° → 跌倒警報','bad']); }
+      else log.push([s.t,'峰值 '+peak.toFixed(1)+' g；1 秒後傾斜 '+s.tilt.toFixed(0)+'° → 沒倒，不叫','ok']);
+      impactAt=null;
+    }
+    let state;
+    if(alarm) state='FALL!';
+    else if(s.tilt > TH_TILT) state='LYING';
+    else { const mean=buf.reduce((a,b)=>a+b,0)/buf.length; const sd=Math.sqrt(buf.reduce((a,b)=>a+(b-mean)**2,0)/buf.length); state = sd>TH_MOVE? 'WALK':'STILL'; }
+    out.push({state, peak, alarm});
+  }
+  return {out, log};
+}
+
+/* ================= 圖表 ================= */
+const pa = document.getElementById('pa'), pt = document.getElementById('pt');
+function drawPlot(cv, S, key, ymax, lines, color, tNow){
+  const r=Math.min(devicePixelRatio,2), w=cv.clientWidth, h=cv.clientHeight;
+  if(cv.width!==w*r){ cv.width=w*r; cv.height=h*r; }
+  const g=cv.getContext('2d'); g.setTransform(r,0,0,r,0,0); g.clearRect(0,0,w,h);
+  const L=34, R=8, Tp=8, B=20, X=t=>L+(w-L-R)*t/TOTAL, Y=v=>Tp+(h-Tp-B)*(1-Math.min(v,ymax)/ymax);
+  g.font='11px '+css('--mono').split(',')[0]; g.fillStyle=css('--muted'); g.strokeStyle=css('--plot-grid'); g.lineWidth=1;
+  const ticks = key==='mag'? [0,2,4,6,8,10] : [0,30,60,90,120];
+  ticks.filter(v=>v<=ymax).forEach(v=>{ g.beginPath(); g.moveTo(L,Y(v)); g.lineTo(w-R,Y(v)); g.stroke(); g.textAlign='right'; g.fillText(v,L-5,Y(v)+4); });
+  for(let s=0;s<=5;s++){ g.textAlign='center'; g.fillText(s+' s',X(s),h-5); }
+  lines.forEach(([v,c,txt])=>{ g.strokeStyle=c; g.setLineDash([5,4]); g.beginPath(); g.moveTo(L,Y(v)); g.lineTo(w-R,Y(v)); g.stroke(); g.setLineDash([]);
+    g.fillStyle=c; g.textAlign='right'; g.fillText(txt,w-R-2,Y(v)-4); });
+  g.globalAlpha=.25; g.strokeStyle=color; g.lineWidth=1.5; g.beginPath();
+  S.forEach((s,i)=>{ const x=X(s.t), y=Y(s[key]); i? g.lineTo(x,y): g.moveTo(x,y); }); g.stroke();
+  g.globalAlpha=1; g.lineWidth=2; g.beginPath(); let st=false;
+  for(const s of S){ if(s.t>tNow) break; const x=X(s.t), y=Y(s[key]); st? g.lineTo(x,y): g.moveTo(x,y); st=true; } g.stroke();
+  for(const s of S){ if(s.t>tNow) break; g.fillStyle=color; g.beginPath(); g.arc(X(s.t),Y(s[key]),1.6,0,7); g.fill(); }
+  g.strokeStyle=css('--ink'); g.globalAlpha=.6; g.beginPath(); g.moveTo(X(tNow),Tp); g.lineTo(X(tNow),h-B); g.stroke(); g.globalAlpha=1;
+}
+
+/* ================= 播放 ================= */
+let scn='push', tau=0.035, TH=2.5, sim=null, rule=null, tNow=0, playing=false, last=0, slow=true;
+const logEl = document.getElementById('log');
+function recompute(){
+  sim = simulate(scn, tau); rule = runRule(sim.S, TH);
+  document.getElementById('clipwarn').textContent = sim.clipped? '有數值被截在 8 g（±8 g 量程不夠）' : '';
+}
+function setPose(a, hcm){ pivot.rotation.x = -a; pivot.position.y = hcm; }
+function render(){
+  const i = Math.min(N-1, Math.max(0, Math.round(tNow/DT)));
+  if(explodeK===0) setPose(sim.al[i], sim.h[i]*100); else setPose(0,0);
+  updateOutsideWires();
+  const k = Math.max(0, Math.min(rule.out.length-1, Math.floor(tNow/0.02)));
+  const st = rule.out[k], smp = sim.S[k];
+  document.getElementById('ostate').textContent = st.state;
+  document.getElementById('opeak').textContent = 'peak '+st.peak.toFixed(2)+' g';
+  document.getElementById('otilt').textContent = 'tilt '+String(Math.round(smp.tilt)).padStart(3,' ')+' deg';
+  document.getElementById('oled').classList.toggle('alarm', st.alarm);
+  const blink = st.alarm && (Math.floor(performance.now()/150)%2===0);
+  document.getElementById('led').classList.toggle('on', blink);
+  ledM.material.color.setHex(blink? 0xff3b30 : 0x5a1f1f);
+  const evs = [...sim.ev, ...rule.log].filter(e=>e[0]!=null && e[0]<=tNow).sort((a,b)=>a[0]-b[0]);
+  logEl.innerHTML = evs.length ? evs.map(e=>`<li><span class="t">${e[0].toFixed(2)}s</span><span class="${e[2]}">${e[1]}</span></li>`).join('')
+    : (tNow>0 ? '<li><span class="t">—</span><span>沒有撞擊超過門檻，規則不會叫'+(st.state==='LYING'?'（倒著，只顯示 LYING）':'')+'</span></li>'
+              : '<li><span class="t">—</span><span>按「播放」開始</span></li>');
+  drawPlot(pa, sim.S, 'mag', 10, [[TH,css('--warn'),'TH_IMPACT '+TH.toFixed(1)+' g'],[8,css('--danger'),'量程上限 8 g']], css('--plot-a'), tNow);
+  drawPlot(pt, sim.S, 'tilt', 120, [[60,css('--warn'),'TH_TILT 60°']], css('--plot-t'), tNow);
+}
+function loop(ts){
+  if(playing){
+    const dt=Math.min(0.05,(ts-last)/1000); last=ts;
+    tNow += dt*(slow?0.25:1);
+    if(tNow>=TOTAL){ tNow=TOTAL; playing=false; document.getElementById('play').textContent='↻ 重播'; }
+  }
+  render(); controls.update(); renderer.render(scene,camera); labelR.render(scene,camera);
+  requestAnimationFrame(loop);
+}
+function startPlay(){ if(explodeK>0){ document.getElementById('explode').value=0; applyExplode(0); } tNow=0; playing=true; last=performance.now(); document.getElementById('play').textContent='⏸ 播放中'; }
+function stopPlay(){ playing=false; document.getElementById('play').textContent='▶ 播放'; }
+document.getElementById('play').addEventListener('click',()=>{ if(playing) stopPlay(); else startPlay(); });
+document.getElementById('slowmo').addEventListener('click',e=>{ slow=!slow; e.target.setAttribute('aria-pressed',slow); });
+document.querySelectorAll('[data-scn]').forEach(b=>b.addEventListener('click',()=>{
+  scn=b.dataset.scn; document.querySelectorAll('[data-scn]').forEach(x=>x.setAttribute('aria-pressed',x===b));
+  if(scn==='gauge' && !gaugeOn){ gaugeOn=true; document.getElementById('gauge').setAttribute('aria-pressed',true); applyGauge(); }
+  recompute(); startPlay(); }));
+document.getElementById('mat').addEventListener('input',e=>{ tau=+e.target.value/1000; document.getElementById('matv').textContent=e.target.value+' ms'; recompute(); });
+document.getElementById('th').addEventListener('input',e=>{ TH=+e.target.value; document.getElementById('thv').textContent=TH.toFixed(1)+' g'; rule=runRule(sim.S, TH); });
+
+recompute(); setView('iso'); resize(); applyLabels(); applyExplode(0); applyGauge();
+requestAnimationFrame(loop);
+if(!reduced) setTimeout(startPlay, 600);
+})();
+</script>
+
+</body></html>

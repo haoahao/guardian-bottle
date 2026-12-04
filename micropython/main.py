@@ -5,7 +5,7 @@
 #  接線（與課程模板相同）
 #    MPU6050 : VCC→3V3  GND→GND  SDA→GP4  SCL→GP5
 #              （裝在瓶身的感測器艙裡，用 40 公分公母杜邦線接到桌上的麵包板）
-#    OLED    : 2.42 吋，GND→GND  VDD→3V3  SCL→GP5  SDA→GP4（第一週可以先不接）
+#    OLED    : 0.96 吋，SCL→GP5  SDA→GP4  VCC→3V3  GND→GND（第三週才接，位址 0x3C）
 #    LED     : GP15 → 220Ω → LED 長腳，短腳→GND
 #    蜂鳴器  : 模組 S→GP14、VCC→3V3、GND→GND
 #

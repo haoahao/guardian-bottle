@@ -1,0 +1,338 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>守護瓶接線圖</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@400;700&family=Noto+Sans+TC:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* 版面：上方 3D 接線圖＋線路篩選，下方接線對照表；窄螢幕上下疊 */
+:root{
+  --bg:#f6f4ef; --panel:#ffffff; --ink:#22262b; --muted:#5d6670; --line:#d9d5cb;
+  --accent:#1f6b45; --accent-ink:#ffffff; --warn:#b4531a; --stage:#ebe7dd; --hi:#eef6f0;
+  --display:'LXGW WenKai TC','Noto Sans TC',serif;
+  --body:'Noto Sans TC','PingFang TC','Microsoft JhengHei',sans-serif;
+  --mono:'JetBrains Mono',ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#16191c; --panel:#1f2327; --ink:#e7e9eb; --muted:#9ba4ad; --line:#33393f;
+  --accent:#5fbf8a; --accent-ink:#0e1a13; --warn:#e59a62; --stage:#262b30; --hi:#22322a; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#16191c; --panel:#1f2327; --ink:#e7e9eb; --muted:#9ba4ad; --line:#33393f;
+  --accent:#5fbf8a; --accent-ink:#0e1a13; --warn:#e59a62; --stage:#262b30; --hi:#22322a; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.6;margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding-block:20px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:18px}
+header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:12px;border-bottom:2px solid var(--ink);padding-bottom:10px}
+.eyebrow{font-family:var(--mono);font-size:12px;letter-spacing:.12em;color:var(--accent);font-weight:600}
+h1{margin:0;font-family:var(--display);font-size:clamp(28px,4vw,40px);line-height:1.15}
+h2{margin:0;font-size:17px}
+header p{margin:0;color:var(--muted);font-size:13px;max-width:50ch}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:14px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.stage{position:relative;width:100%;aspect-ratio:16/9;min-height:320px;background:var(--stage);border-radius:4px;overflow:hidden}
+@media (max-width:600px){.stage{aspect-ratio:4/5}}
+.stage canvas{display:block}
+.tag{font:600 11px/1 var(--body);color:#1d2229;background:#fff7e6;border:1px solid #a8743a;border-radius:3px;padding:4px 6px;white-space:nowrap}
+.tag.pin{background:#e8f3ec;border-color:#2f7a52;font-family:var(--mono)}
+.tag.big{background:#22262b;color:#fff;border-color:#22262b;font-size:12px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.lab{font-size:13px;color:var(--muted);margin-right:2px}
+button{font:inherit;font-size:14px;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:4px;padding:6px 12px;cursor:pointer}
+button:hover{border-color:var(--accent)}
+button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.note{font-size:12.5px;color:var(--muted);margin:0}
+.note b{color:var(--warn)}
+.tbl{overflow-x:auto}
+table{border-collapse:collapse;width:100%;min-width:620px;font-size:14px}
+th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:12.5px;color:var(--muted);font-weight:500}
+td.mono{font-family:var(--mono);font-size:13px}
+.sw{display:inline-block;width:22px;height:6px;border-radius:3px;vertical-align:middle;margin-right:6px}
+.grp td{background:var(--hi);font-weight:700;font-size:13.5px}
+.pill{display:inline-block;font-size:12px;padding:1px 7px;border-radius:10px;border:1px solid var(--line);white-space:nowrap}
+.pill.mf{border-color:var(--warn);color:var(--warn)}
+</style>
+
+<div class="wrap">
+  <header>
+    <div>
+      <div class="eyebrow">守護瓶任務｜分離式接線</div>
+      <h1>守護瓶接線圖</h1>
+    </div>
+    <p>麵包板留在桌上，MPU6050 裝在瓶子上的感測器艙裡，用 4 條 40 cm 公對母杜邦線接回麵包板。0.96 吋 OLED 第三週才接。拖曳旋轉、滾輪縮放；用下面的按鈕只看某一組線。</p>
+  </header>
+
+  <section class="card" aria-label="3D 接線圖">
+    <div class="row">
+      <span class="lab">視角</span>
+      <button data-view="all" aria-pressed="true">全景</button>
+      <button data-view="bb" aria-pressed="false">麵包板特寫</button>
+      <button data-view="pod" aria-pressed="false">感測器艙</button>
+    </div>
+    <div class="stage" id="stage"></div>
+    <div class="row">
+      <span class="lab">只看</span>
+      <button data-grp="all" aria-pressed="true">全部</button>
+      <button data-grp="mpu" aria-pressed="false">MPU6050（公對母 40 cm）</button>
+      <button data-grp="oled" aria-pressed="false">OLED（第三週）</button>
+      <button data-grp="out" aria-pressed="false">LED 與蜂鳴器</button>
+      <button data-grp="pwr" aria-pressed="false">電源軌</button>
+    </div>
+    <p class="note">MPU6050 和 OLED 共用同一組 I2C（GP4、GP5），靠位址區分：OLED 是 0x3C，MPU6050 是 0x68。麵包板上的孔位是建議擺法，<b>真正要對的是 Pico W 的腳位</b>。蜂鳴器是 Keyes 3 支腳模組，<b>VCC 也要接</b>，否則不會響。0.96 吋 OLED（Keyes 紅色板）排針已焊好、位址出廠設在 0x3C；它的腳位順序是 SCL、SDA、VCC、GND，和 MPU6050 不同，<b>照字接，不要照位置接</b>。</p>
+  </section>
+
+  <section class="card" aria-label="接線對照表">
+    <h2>接線對照表</h2>
+    <div class="tbl">
+      <table>
+        <thead><tr><th>線色</th><th>從</th><th>接到</th><th>Pico W 腳位</th><th>線材</th></tr></thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+  </section>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/renderers/CSS2DRenderer.js"></script>
+<script>
+(function(){
+'use strict';
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const V = (x,y,z)=>new THREE.Vector3(x,y,z);
+const lam = (c, o) => new THREE.MeshLambertMaterial(Object.assign({color:c}, o||{}));
+
+/* ================= 場景（單位 cm） ================= */
+const stage = document.getElementById('stage');
+const renderer = new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+stage.appendChild(renderer.domElement);
+const labelR = new THREE.CSS2DRenderer();
+Object.assign(labelR.domElement.style,{position:'absolute',inset:'0',pointerEvents:'none'});
+stage.appendChild(labelR.domElement);
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(32,1,0.2,800);
+const controls = new THREE.OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+scene.add(new THREE.HemisphereLight(0xffffff,0x8a8370,0.85));
+const sun = new THREE.DirectionalLight(0xffffff,0.7); sun.position.set(20,50,40); scene.add(sun);
+function setBg(){ scene.background = new THREE.Color(css('--stage')); }
+setBg();
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',setBg);
+new MutationObserver(setBg).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+
+const TAGS = [];
+function tag(obj, text, pos, cls, grp){
+  const d = document.createElement('div'); d.className = 'tag ' + (cls||''); d.textContent = text;
+  const o = new THREE.CSS2DObject(d); o.position.copy(pos); obj.add(o); o.userData.grp = grp || 'all'; TAGS.push(o); return o;
+}
+
+const table = new THREE.Mesh(new THREE.BoxGeometry(60,1,34), lam(0xd8d2c4)); table.position.set(6,-0.5,1); scene.add(table);
+
+/* ---------- 400 孔麵包板 ---------- */
+const P = 0.254, TOP = 0.9;
+const ROWS = 'abcdefghij';
+const colX = c => (c-15.5)*P;
+function rowZ(r){ const i = ROWS.indexOf(r); return i<5 ? (i-4)*P - 1.5*P : (i-5)*P + 1.5*P; }
+const RAIL = {'-T':-8*P, '+T':-9*P, '-B':8*P, '+B':9*P};
+const hole = (c, r) => V(colX(c), TOP, r in RAIL ? RAIL[r] : rowZ(r));
+const bb = new THREE.Group(); scene.add(bb);
+bb.add(Object.assign(new THREE.Mesh(new THREE.BoxGeometry(8.3,0.9,5.5), lam(0xf4f2ec)), {}));
+bb.children[0].position.y = 0.45;
+const groove = new THREE.Mesh(new THREE.BoxGeometry(8.1,0.02,0.18), lam(0xd9d5cb)); groove.position.set(0,TOP+0.005,0); bb.add(groove);
+// 孔
+const holeGeo = new THREE.BoxGeometry(0.1,0.02,0.1), holeMat = lam(0x3c3f42);
+const allHoles = [];
+for(let c=1;c<=30;c++){ for(const r of ROWS) allHoles.push(hole(c,r)); for(const k in RAIL) if(c%6!==0) allHoles.push(hole(c,k)); }
+const holes = new THREE.InstancedMesh(holeGeo, holeMat, allHoles.length);
+const m4 = new THREE.Matrix4(); allHoles.forEach((p,i)=>{ m4.makeTranslation(p.x,p.y+0.005,p.z); holes.setMatrixAt(i,m4); }); bb.add(holes);
+// 電源軌色條
+[['+T',0xd6453d,-1],['-T',0x2b6fd6,1],['-B',0x2b6fd6,-1],['+B',0xd6453d,1]].forEach(([k,c,s])=>{
+  const b = new THREE.Mesh(new THREE.BoxGeometry(7.9,0.012,0.04), lam(c)); b.position.set(0,TOP+0.008,RAIL[k]+s*0.17); bb.add(b);
+});
+tag(bb, '+3.3V 電源軌', V(colX(31)+0.5, TOP, RAIL['+B']+0.1), '', 'pwr');
+tag(bb, 'GND 電源軌', V(colX(31)+0.5, TOP, RAIL['-B']-0.25), '', 'pwr');
+tag(bb, 'GND 電源軌（上）', V(colX(31)+0.6, TOP, RAIL['-T']), '', 'pwr');
+
+/* ---------- Pico W（跨在中間溝槽上，腳在 c 排與 h 排，第 1～20 行） ---------- */
+const pico = new THREE.Group(); scene.add(pico);
+const PX = (colX(1)+colX(20))/2;
+const pcbP = new THREE.Mesh(new THREE.BoxGeometry(5.1,0.1,2.1), lam(0x1f7a4a)); pcbP.position.set(PX,TOP+0.35,0); pico.add(pcbP);
+const hdrM = lam(0x222222);
+[-1,1].forEach(s=>{ const h=new THREE.Mesh(new THREE.BoxGeometry(5.08,0.25,0.25), hdrM); h.position.set(PX,TOP+0.17,s*3.5*P); pico.add(h); });
+const usb = new THREE.Mesh(new THREE.BoxGeometry(0.55,0.3,0.8), lam(0xb8bec4)); usb.position.set(colX(1)-0.45,TOP+0.55,0); pico.add(usb);
+const rp = new THREE.Mesh(new THREE.BoxGeometry(0.7,0.08,0.7), lam(0x111111)); rp.position.set(PX-0.6,TOP+0.44,0); pico.add(rp);
+const wifi = new THREE.Mesh(new THREE.BoxGeometry(1.1,0.18,1.1), lam(0xc7ccd1)); wifi.position.set(PX+1.4,TOP+0.49,0); pico.add(wifi);
+tag(pico, 'Pico W', V(PX-0.4,TOP+0.9,0), 'big');
+// 腳位標籤：pin n（1～20）在第 n 行 c 排；pin 21～40 在第 (41-n) 行 h 排
+const pinPos = n => n<=20 ? hole(n,'c') : hole(41-n,'h');
+[[6,'GP4 SDA（6）','i2c'],[7,'GP5 SCL（7）','i2c'],[18,'GND（18）','pwr'],[19,'GP14（19）','out'],[20,'GP15（20）','out'],[36,'3V3 OUT（36）','pwr'],[38,'GND（38）','pwr']]
+ .forEach(([n,t,g])=>{ const p = pinPos(n); tag(pico, t, V(p.x, TOP+0.42, p.z + (n<=20 ? -0.05 : 0.05)), 'pin', g); });
+
+/* ---------- 跳線 ---------- */
+const WIRES = [];
+function wire(pts, color, grp, r){
+  const geo = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, false, 'catmullrom', 0.3), Math.max(24, pts.length*16), r||0.045, 6);
+  const m = new THREE.Mesh(geo, lam(color,{transparent:true,opacity:1})); m.userData.grp = grp; scene.add(m); WIRES.push(m);
+  [pts[0], pts[pts.length-1]].forEach(e=>{ if(Math.abs(e.y-TOP)<0.01){ const pin=new THREE.Mesh(new THREE.BoxGeometry(0.1,0.25,0.1), lam(0xb0b4b8)); pin.position.set(e.x,TOP+0.1,e.z); scene.add(pin); }});
+  return m;
+}
+function jumper(a, b, color, grp, h){
+  h = h || (0.35 + a.distanceTo(b)*0.12);
+  const m1 = a.clone().lerp(b,0.25), m2 = a.clone().lerp(b,0.75);
+  return wire([a, V(a.x,a.y+h*0.7,a.z), V(m1.x,a.y+h,m1.z), V(m2.x,b.y+h,m2.z), V(b.x,b.y+h*0.7,b.z), b], color, grp);
+}
+const C = {red:0xd6453d, black:0x2a2f2c, blue:0x2b7fd6, orange:0xe08a1e, green:0x2f9a55, purple:0x8a4fd6};
+// 電源
+jumper(hole(5,'i'), hole(5,'+B'), C.red, 'pwr', 0.4);
+jumper(hole(3,'i'), hole(3,'-B'), C.black, 'pwr', 0.35);
+jumper(hole(18,'a'), hole(18,'-T'), C.black, 'pwr', 0.35);
+
+/* ---------- OLED（0.96 吋 Keyes 紅色板，平放，排針插在 g 排第 24～27 行：SCL SDA VCC GND） ---------- */
+const oled = new THREE.Group(); scene.add(oled);
+const oz = rowZ('g');
+const oPcb = new THREE.Mesh(new THREE.BoxGeometry(3.0,0.12,2.8), lam(0xd7322b)); oPcb.position.set((colX(24)+colX(27))/2, TOP+1.1, oz+1.2); oled.add(oPcb);
+const oScr = new THREE.Mesh(new THREE.BoxGeometry(2.6,0.03,1.4), new THREE.MeshBasicMaterial({color:0x07131a})); oScr.position.set(oPcb.position.x, TOP+1.18, oz+1.55); oled.add(oScr);
+const oTxt = (()=>{ const c=document.createElement('canvas'); c.width=440; c.height=220; const g=c.getContext('2d'); g.fillStyle='#07131a'; g.fillRect(0,0,440,220); g.font='600 40px monospace'; g.fillStyle='#9fe7ff'; g.fillText('RULE  ok',24,62); g.fillStyle='#ffb4ae'; g.fillText('AI    FALL',24,122); g.fillStyle='#9fe7ff'; g.font='600 30px monospace'; g.fillText('fall 0.93  tilt 87',24,184); const t=new THREE.CanvasTexture(c); return t; })();
+oScr.material = new THREE.MeshBasicMaterial({map:oTxt});
+const oHdr = new THREE.Mesh(new THREE.BoxGeometry(1.02,0.25,0.25), hdrM); oHdr.position.set(oPcb.position.x, TOP+0.3, oz); oled.add(oHdr);
+tag(oled, '0.96 吋 OLED（0x3C，第三週）', V(oPcb.position.x+1.6, TOP+2.4, oz+1.2), 'big', 'oled');
+tag(oled, 'SCL SDA VCC GND', V(oPcb.position.x, TOP+0.15, oz-0.45), 'pin', 'oled');
+jumper(hole(24,'f'), hole(7,'a'), C.blue, 'oled', 1.6);
+jumper(hole(25,'f'), hole(6,'a'), C.orange, 'oled', 1.9);
+jumper(hole(26,'f'), hole(26,'+B'), C.red, 'oled', 1.6);
+jumper(hole(27,'f'), hole(27,'-B'), C.black, 'oled', 1.4);
+
+/* ---------- LED＋220Ω、無源蜂鳴器（上半部） ---------- */
+const out = new THREE.Group(); scene.add(out);
+// 電阻：第 20 行 e → 第 23 行 e
+const ra = hole(20,'e'), rb = hole(23,'e');
+const res = new THREE.Mesh(new THREE.CylinderGeometry(0.09,0.09,0.55,14), lam(0xd9c39a)); res.rotation.z = Math.PI/2; res.position.set((ra.x+rb.x)/2, TOP+0.35, ra.z); out.add(res);
+[0xd6453d,0xd6453d,0x6b3d1d].forEach((c,i)=>{ const b=new THREE.Mesh(new THREE.CylinderGeometry(0.095,0.095,0.05,14), lam(c)); b.rotation.z=Math.PI/2; b.position.set(res.position.x-0.14+i*0.11,TOP+0.35,ra.z); out.add(b); });
+wire([ra, V(ra.x,TOP+0.35,ra.z), V(res.position.x-0.27,TOP+0.35,ra.z)], 0xb0b4b8, 'out', 0.018);
+wire([V(res.position.x+0.27,TOP+0.35,ra.z), V(rb.x,TOP+0.35,rb.z), rb], 0xb0b4b8, 'out', 0.018);
+tag(out, '220Ω', V(res.position.x, TOP+0.65, ra.z+0.3), '', 'out');
+// LED：長腳第 23 行 d，短腳第 24 行 d
+const la = hole(23,'d'), lc = hole(24,'d');
+const led = new THREE.Mesh(new THREE.SphereGeometry(0.25,16,12), lam(0xff4a3d,{emissive:0x661010})); led.position.set((la.x+lc.x)/2, TOP+0.75, la.z); out.add(led);
+const ledB = new THREE.Mesh(new THREE.CylinderGeometry(0.25,0.25,0.3,16), lam(0xff4a3d,{emissive:0x661010})); ledB.position.set(led.position.x, TOP+0.6, la.z); out.add(ledB);
+[la,lc].forEach(p=>wire([p, V(p.x,TOP+0.45,p.z)], 0xb0b4b8, 'out', 0.018));
+tag(out, 'LED（長腳接電阻）', V(led.position.x+0.3, TOP+1.35, la.z-0.2), '', 'out');
+jumper(hole(24,'b'), hole(24,'-T'), C.black, 'out', 0.3);
+// 蜂鳴器模組（Keyes，3 支腳）：S 第 27 行 c、VCC 第 28 行 c、GND 第 29 行 c
+const bs = hole(27,'c'), bv = hole(28,'c'), bg = hole(29,'c');
+const bzPcb = new THREE.Mesh(new THREE.BoxGeometry(2.0,0.1,1.5), lam(0xd8322b)); bzPcb.position.set(bv.x+0.75, TOP+0.6, bv.z+0.3); out.add(bzPcb);
+const bzHdr = new THREE.Mesh(new THREE.BoxGeometry(0.76,0.25,0.25), hdrM); bzHdr.position.set(bv.x, TOP+0.17, bv.z); out.add(bzHdr);
+[bs,bv,bg].forEach(p=>wire([p, V(p.x,TOP+0.3,p.z), V(p.x,TOP+0.58,p.z)], 0xe8c547, 'out', 0.025));
+const buz = new THREE.Mesh(new THREE.CylinderGeometry(0.5,0.5,0.45,24), lam(0x222222)); buz.position.set(bv.x+1.0, TOP+0.88, bv.z+0.3); out.add(buz);
+const buzH = new THREE.Mesh(new THREE.CylinderGeometry(0.08,0.08,0.02,12), lam(0x666666)); buzH.position.set(buz.position.x, TOP+1.06, buz.position.z); out.add(buzH);
+tag(out, '蜂鳴器模組 S／VCC／GND', V(buz.position.x+0.6, TOP+1.6, buz.position.z-0.4), '', 'out');
+jumper(hole(19,'a'), hole(27,'a'), C.green, 'out', 0.9);
+jumper(hole(20,'a'), hole(20,'b'), C.purple, 'none', 0.0001).visible = false; // 佔位（GP15 直接經電阻，不需跳線）
+jumper(hole(28,'a'), hole(28,'+T'), C.red, 'out', 0.3);
+jumper(hole(29,'a'), hole(29,'-T'), C.black, 'out', 0.3);
+// 上方 +3.3V 電源軌要從下方電源軌接過來
+jumper(hole(22,'+B'), hole(22,'+T'), C.red, 'pwr', 1.3);
+
+/* ---------- 瓶子＋感測器艙＋MPU6050 ---------- */
+const BXc = 13, BZc = 0.5, HX = 4.725, HZ = 4.125;
+const bottle = new THREE.Group(); bottle.position.set(BXc,0,BZc); scene.add(bottle);
+const pet = lam(0xf3f5f6,{transparent:true,opacity:0.4,depthWrite:false,side:THREE.DoubleSide});
+const body = new THREE.Mesh(new THREE.BoxGeometry(2*HX,15.8,2*HZ), pet); body.position.y = 7.9; bottle.add(body);
+bottle.add(new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(2*HX,15.8,2*HZ)), new THREE.LineBasicMaterial({color:0x8a97a3,transparent:true,opacity:.6})));
+bottle.children[1].position.y = 7.9;
+const neck = new THREE.Mesh(new THREE.CylinderGeometry(2.5,2.5,2.5,24), lam(0xe8edf0)); neck.position.y = 17.05; bottle.add(neck);
+const rice = new THREE.Mesh(new THREE.BoxGeometry(2*HX-0.3,5.3,2*HZ-0.3), lam(0xefe2bf)); rice.position.y = 2.75; bottle.add(rice);
+const strap = new THREE.Mesh(new THREE.BoxGeometry(2*HX+0.12,2,2*HZ+0.12), lam(0x3a3f44,{transparent:true,opacity:.9})); strap.position.y = 9; bottle.add(strap);
+tag(bottle, '1000 mL 四方瓶', V(-HX-0.4, 15, 0), '', 'all');
+// 感測器艙（半透明，看得到 MPU6050）
+const pod = new THREE.Group(); pod.position.set(0, 9.3, HZ+0.12); bottle.add(pod);
+const podMat = lam(0xdcbf8f,{transparent:true,opacity:0.32,depthWrite:false});
+const podBox = new THREE.Mesh(new THREE.BoxGeometry(3.9,4.4,3.6), podMat); podBox.position.set(0,-0.3,1.8); pod.add(podBox);
+pod.add(Object.assign(new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(3.9,4.4,3.6)), new THREE.LineBasicMaterial({color:0x7a5a33}))));
+pod.children[1].position.set(0,-0.3,1.8);
+const ears = new THREE.Mesh(new THREE.BoxGeometry(6.3,2.8,0.3), lam(0xdcbf8f)); ears.position.set(0,-0.3,0.45); pod.add(ears);
+const mpu = new THREE.Mesh(new THREE.BoxGeometry(2.1,1.6,0.16), lam(0x2a6fc9)); mpu.position.set(0,-0.33,0.92); pod.add(mpu);
+const chip = new THREE.Mesh(new THREE.BoxGeometry(0.4,0.4,0.09), lam(0x111111)); chip.position.set(0,-0.2,1.04); pod.add(chip);
+const mh = new THREE.Mesh(new THREE.BoxGeometry(2.05,0.25,0.25), hdrM); mh.position.set(0,-1.0,1.12); pod.add(mh);
+const WC = [C.red, C.black, C.blue, C.orange];
+for(let i=0;i<4;i++){ const h=new THREE.Mesh(new THREE.BoxGeometry(0.24,0.24,1.4), lam(0x151515)); h.position.set(-0.889+i*0.254,-1.0,1.95); pod.add(h); }
+tag(pod, 'MPU6050（0x68）', V(2.6,1.3,2.0), 'big', 'mpu');
+tag(pod, '母頭套在排針上：VCC GND SCL SDA', V(-0.4,-1.0,3.9), '', 'mpu');
+tag(pod, '感測器艙', V(-2.6,2.0,1.8), '', 'all');
+// 4 條 40 cm 公對母：艙內 → 出線口 → 沿瓶身 → 桌面 → 麵包板
+bottle.updateMatrixWorld(true);
+const W = (x,y,z)=>bottle.localToWorld(V(x,y,z));
+const DEST = [hole(30,'+B'), hole(30,'-B'), hole(7,'b'), hole(6,'b')];
+const mpuWires = [];
+for(let i=0;i<4;i++){
+  const x0=-0.889+i*0.254, sp=(i-1.5)*0.12, py = 9.3, pz = HZ+0.12;
+  const inside = [W(x0,py-1.0,pz+2.65), W(x0*0.7,py-1.3,pz+2.95), W(sp,py-1.75,pz+3.0), W(sp,py-2.7,pz+3.0)];
+  const down = [W(sp,py-3.4,pz+2.2), W(sp*1.5,4.6,HZ+0.3), W(sp*1.5,3.0,HZ+0.18), W(-2.5+sp,1.0,HZ+1.4), W(-HX-1.5,0.12,HZ+1.6+sp*2)];
+  const d = DEST[i];
+  const table1 = [V(7.5,0.12,4.6+sp*2)];
+  const last = i<2 ? [V(d.x+1.4,0.25,d.z+0.6+sp), V(d.x+0.3,TOP+0.8,d.z), d]
+                   : [V(5.2,0.3,3.6+sp), V(2.5,TOP+1.9,1.2+sp), V(d.x+0.6,TOP+1.3,d.z), d];
+  mpuWires.push(wire(inside.concat(down, table1, last), WC[i], 'mpu', 0.055));
+}
+tag(scene, "40 cm 公對母 ×4", V(7.5,0.6,5.8), 'big', 'mpu');
+tag(scene, '公頭插麵包板', V(colX(30)+0.9, TOP+0.6, 2.9), '', 'mpu');
+tag(bottle, '沿瓶身往下貼平，瓶底上方用魔鬼氈固定', V(1.8,4.2,HZ+0.6), '', 'mpu');
+
+/* ================= 對照表 ================= */
+const ROWS_T = [
+  ['MPU6050（感測器艙）', null],
+  [C.red,'MPU6050 VCC','下方 +3.3V 電源軌','經電源軌接 3V3 OUT（36）','mf'],
+  [C.black,'MPU6050 GND','下方 GND 電源軌','經電源軌接 GND（38）','mf'],
+  [C.blue,'MPU6050 SCL','第 7 行（和 GP5 同一排）','GP5（7）','mf'],
+  [C.orange,'MPU6050 SDA','第 6 行（和 GP4 同一排）','GP4（6）','mf'],
+  ['OLED（0.96 吋 Keyes 紅色板，第三週才接；腳位順序 SCL、SDA、VCC、GND）', null],
+  [C.red,'OLED VCC','下方 +3.3V 電源軌','經電源軌接 3V3 OUT（36）','mm'],
+  [C.black,'OLED GND','下方 GND 電源軌','經電源軌接 GND（38）','mm'],
+  [C.blue,'OLED SCL','第 7 行','GP5（7）','mm'],
+  [C.orange,'OLED SDA','第 6 行','GP4（6）','mm'],
+  ['LED 與蜂鳴器', null],
+  [0xb0b4b8,'GP15（第 20 行）','220Ω 電阻 → LED 長腳','GP15（20）','leg'],
+  [C.black,'LED 短腳（第 24 行）','上方 GND 電源軌','經電源軌接 GND（18）','mm'],
+  [C.green,'GP14（第 19 行）','蜂鳴器 S（第 27 行）','GP14（19）','mm'],
+  [C.red,'蜂鳴器 VCC（第 28 行）','上方 +3.3V 電源軌','經電源軌接 3V3 OUT（36）','mm'],
+  [C.black,'蜂鳴器 GND（第 29 行）','上方 GND 電源軌','經電源軌接 GND（18）','mm'],
+  ['電源軌', null],
+  [C.red,'3V3 OUT（第 5 行）','下方 +3.3V 電源軌','3V3 OUT（36）','mm'],
+  [C.black,'GND（第 3 行）','下方 GND 電源軌','GND（38）','mm'],
+  [C.black,'GND（第 18 行）','上方 GND 電源軌','GND（18）','mm'],
+  [C.red,'下方 +3.3V 電源軌（第 22 行）','上方 +3.3V 電源軌','跨接上下電源軌，給蜂鳴器 VCC','mm'],
+];
+const hex = c => '#'+c.toString(16).padStart(6,'0');
+const WT = {mf:'<span class="pill mf">公對母 40 cm</span>', mm:'<span class="pill">公對公</span>', leg:'<span class="pill">元件腳直插</span>'};
+document.getElementById('tbody').innerHTML = ROWS_T.map(r => r[1]===null
+  ? `<tr class="grp"><td colspan="5">${r[0]}</td></tr>`
+  : `<tr><td><span class="sw" style="background:${hex(r[0])}"></span></td><td>${r[1]}</td><td>${r[2]}</td><td class="mono">${r[3]}</td><td>${WT[r[4]]}</td></tr>`).join('');
+
+/* ================= 視角與篩選 ================= */
+const VIEWS = {
+  all:{p:V(2,19,27), t:V(6,4,0.5)},
+  bb: {p:V(1.5,11.5,-7.5), t:V(0.6,0.6,0.2)},
+  pod:{p:V(20,13,17), t:V(13,8,5)},
+};
+function setView(k){
+  camera.position.copy(VIEWS[k].p); controls.target.copy(VIEWS[k].t); controls.update();
+  document.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-pressed', b.dataset.view===k));
+}
+document.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',()=>setView(b.dataset.view)));
+let grp = 'all';
+function applyGrp(){
+  WIRES.forEach(w=>{ if(w.userData.grp==='none') return; const on = grp==='all' || w.userData.grp===grp || (grp==='oled' && w.userData.grp==='pwr' && false); w.material.opacity = on ? 1 : 0.12; w.material.depthWrite = on; });
+  TAGS.forEach(t=>{ const g = t.userData.grp; t.visible = grp==='all' || g==='all' || g===grp || (g==='i2c' && (grp==='mpu'||grp==='oled')); });
+  document.querySelectorAll('[data-grp]').forEach(b=>b.setAttribute('aria-pressed', b.dataset.grp===grp));
+}
+document.querySelectorAll('[data-grp]').forEach(b=>b.addEventListener('click',()=>{ grp=b.dataset.grp; applyGrp(); }));
+
+function resize(){ const w=stage.clientWidth, h=stage.clientHeight; renderer.setSize(w,h); labelR.setSize(w,h); camera.aspect=w/h; camera.updateProjectionMatrix(); }
+new ResizeObserver(resize).observe(stage); resize();
+setView('all'); applyGrp();
+(function loop(){ controls.update(); renderer.render(scene,camera); labelR.render(scene,camera); requestAnimationFrame(loop); })();
+window.__view = setView; window.__grp = g=>{ grp=g; applyGrp(); };
+})();
+</script>
+
+</body></html>
