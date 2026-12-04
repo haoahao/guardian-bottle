@@ -15,14 +15,21 @@
 | D09 | while 迴圈 | 電池還能撐多久？ |
 | D10 | 函式 def、return | 寫出跌倒判斷函式 |
 
-## 做完怎麼上傳（commit）
+## 用 GitHub Desktop 交作業
 
-做完 D01～D05 上傳一次，做完 D06～D10 再上傳一次，這樣 commit 歷史會留下兩筆紀錄。
+### 一開始做一次：建立作業 repo
 
-1. 到 GitHub 的 repo → `groups` → 自己組的資料夾（例如 `g3`）
-2. **Add file** → **Upload files**
-3. 把寫好的 `d01_card.py`～`d05_list.py` 拖進去
-4. 下方 commit 訊息寫：`第3組 Python 練習 D01-D05（王小明、李小華）`
-5. 按 **Commit changes**
+1. GitHub Desktop 首頁點 **Create a New Repository on your local drive…**（或 **File → New repository**），名稱 `python-drills`，Local path 用預設的 `C:\Users\user\Documents\GitHub\` 不用改，勾 **Initialize with a README** → **Create repository**
+2. 按上方 **Publish repository**，**取消勾選 Keep this code private**（老師才看得到）
+3. 把這個資料夾裡的 `d01`～`d10` 十個 `.py` 檔複製，貼進 `Documents\GitHub\python-drills` 資料夾
+4. 到 `python-drills` 資料夾改程式：Thonny 按 **檔案 → 開啟**，走到 `C:\Users\user\Documents\GitHub\python-drills`，打開題目檔，把 TODO 寫完，**Ctrl+S 存檔**（不要改解壓縮那份）
 
-第二次上傳同名檔案會直接覆蓋，GitHub 會記下改了哪幾行。點檔案上方的 **History** 就看得到。
+### 做完 D01～D05、D06～D10 各一次：commit、push
+
+1. GitHub Desktop 左邊 **Changes** 會列出改過的檔案
+2. 左下 **Summary** 寫 `完成 D01-D05`（第二次寫 `完成 D06-D10`）→ **Commit to main**
+3. 按上方 **Push origin**（沒有 push，GitHub 網頁上看不到）
+
+### 交到 Google Classroom
+
+**Repository → View on GitHub**，複製網址（長得像 `github.com/帳號/python-drills`），貼到 Classroom 作業「Python 隨堂練習」繳交。連結只要交一次，之後 push 會自動更新。

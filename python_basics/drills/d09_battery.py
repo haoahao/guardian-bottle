@@ -10,7 +10,7 @@
 #   第 12 小時：16 %
 #   撐了 12 小時就要充電
 # 不用接任何零件，Thonny 右下角選 Local Python 3 就能跑。
-# 做完存檔。做完 D05、D10 各上傳一次到 groups/你們組/（見 drills/README.md）。
+# 把這個檔案複製到作業 repo（python-drills）裡作答；做完 D05、D10 各 commit、push 一次（見 drills/README.md）。
 
 battery = 100
 hours = 0

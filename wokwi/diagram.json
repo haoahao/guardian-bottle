@@ -1,0 +1,24 @@
+{
+  "version": 1,
+  "author": "Xisong 守護瓶",
+  "editor": "wokwi",
+  "parts": [
+    { "type": "board-pi-pico-w", "id": "pico", "top": 0, "left": 0, "attrs": {} },
+    { "type": "wokwi-mpu6050", "id": "imu1", "top": -110, "left": 160, "attrs": {} },
+    { "type": "wokwi-resistor", "id": "r1", "top": 175, "left": 150, "attrs": { "value": "220" } },
+    { "type": "wokwi-led", "id": "led1", "top": 130, "left": 230, "attrs": { "color": "red" } },
+    { "type": "wokwi-buzzer", "id": "bz1", "top": 220, "left": 150, "attrs": { "volume": "0.3" } }
+  ],
+  "connections": [
+    [ "imu1:VCC", "pico:3V3", "red", [] ],
+    [ "imu1:GND", "pico:GND.8", "black", [] ],
+    [ "imu1:SCL", "pico:GP5", "blue", [] ],
+    [ "imu1:SDA", "pico:GP4", "orange", [] ],
+    [ "pico:GP15", "r1:1", "purple", [] ],
+    [ "r1:2", "led1:A", "purple", [] ],
+    [ "led1:C", "pico:GND.4", "black", [] ],
+    [ "pico:GP14", "bz1:2", "green", [] ],
+    [ "bz1:1", "pico:GND.5", "black", [] ]
+  ],
+  "dependencies": {}
+}
